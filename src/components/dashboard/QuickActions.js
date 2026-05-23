@@ -1,15 +1,15 @@
-import React from "react";
+import React, { useEffect } from "react";
 
-const QuickActions = () => {
+const QuickActions = ({ onPageChange }) => {
   const actions = [
     {
       title: "Add New Client",
       description: "Create a new client profile",
       icon: "👤",
       color: "bg-blue-500 hover:bg-blue-600",
+      shortcut: "Ctrl + N",
       action: () => {
-        // Navigate to clients page with form open
-        window.location.hash = '#clients';
+        onPageChange('clients');
       }
     },
     {
@@ -17,9 +17,9 @@ const QuickActions = () => {
       description: "Generate a new invoice",
       icon: "📄",
       color: "bg-green-500 hover:bg-green-600",
+      shortcut: "Ctrl + I",
       action: () => {
-        // Navigate to invoices page with form open
-        window.location.hash = '#invoices';
+        onPageChange('invoices');
       }
     },
     {
@@ -27,19 +27,19 @@ const QuickActions = () => {
       description: "Book a client meeting",
       icon: "📅",
       color: "bg-purple-500 hover:bg-purple-600",
+      shortcut: "Ctrl + M",
       action: () => {
-        // Navigate to meetings page with form open
-        window.location.hash = '#meetings';
+        onPageChange('meetings');
       }
     },
     {
-      title: "Upload Document",
-      description: "Add files to client records",
-      icon: "📎",
+      title: "Start Project",
+      description: "Create a new project",
+      icon: "🚀",
       color: "bg-orange-500 hover:bg-orange-600",
+      shortcut: "Ctrl + P",
       action: () => {
-        // Open file upload modal
-        console.log("Open file upload");
+        onPageChange('projects');
       }
     },
     {
@@ -47,8 +47,9 @@ const QuickActions = () => {
       description: "Compose a client message",
       icon: "📧",
       color: "bg-indigo-500 hover:bg-indigo-600",
+      shortcut: "Ctrl + E",
       action: () => {
-        // Open email composer
+        // Open email composer modal
         console.log("Open email composer");
       }
     },
@@ -57,12 +58,57 @@ const QuickActions = () => {
       description: "Create financial reports",
       icon: "📊",
       color: "bg-teal-500 hover:bg-teal-600",
+      shortcut: "Ctrl + R",
       action: () => {
-        // Open report generator
-        console.log("Open report generator");
+        onPageChange('analytics');
       }
     }
   ];
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      // Check if Ctrl/Cmd is pressed
+      if (event.ctrlKey || event.metaKey) {
+        switch (event.key.toLowerCase()) {
+          case 'n':
+            event.preventDefault();
+            onPageChange('clients');
+            break;
+          case 'i':
+            event.preventDefault();
+            onPageChange('invoices');
+            break;
+          case 'm':
+            event.preventDefault();
+            onPageChange('meetings');
+            break;
+          case 'p':
+            event.preventDefault();
+            onPageChange('projects');
+            break;
+          case 'e':
+            event.preventDefault();
+            console.log("Open email composer");
+            break;
+          case 'r':
+            event.preventDefault();
+            onPageChange('analytics');
+            break;
+          case 'k':
+            event.preventDefault();
+            // Focus search (if implemented)
+            console.log("Focus search");
+            break;
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onPageChange]);
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
@@ -113,18 +159,12 @@ const QuickActions = () => {
       <div className="mt-4 pt-4 border-t border-gray-200">
         <h4 className="text-sm font-semibold text-gray-800 mb-3">Keyboard Shortcuts</h4>
         <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
-          <div className="flex justify-between">
-            <span>Add Client:</span>
-            <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + N</kbd>
-          </div>
-          <div className="flex justify-between">
-            <span>Create Invoice:</span>
-            <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + I</kbd>
-          </div>
-          <div className="flex justify-between">
-            <span>Schedule Meeting:</span>
-            <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + M</kbd>
-          </div>
+          {actions.slice(0, 4).map((action, index) => (
+            <div key={index} className="flex justify-between">
+              <span>{action.title.split(' ')[0]}:</span>
+              <kbd className="px-2 py-1 bg-gray-100 rounded">{action.shortcut}</kbd>
+            </div>
+          ))}
           <div className="flex justify-between">
             <span>Search:</span>
             <kbd className="px-2 py-1 bg-gray-100 rounded">Ctrl + K</kbd>

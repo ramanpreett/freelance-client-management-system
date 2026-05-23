@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import axios from "axios";
 
 const AutomationPanel = ({ onClientCreated }) => {
-  const [activeTab, setActiveTab] = useState('linkedin');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -10,9 +9,6 @@ const AutomationPanel = ({ onClientCreated }) => {
   const API_URL = process.env.REACT_APP_API_URL + "/api/automation";
 
   const [formData, setFormData] = useState({
-    linkedinUrl: "",
-    upworkUrl: "",
-    fiverrUrl: "",
     emailContent: ""
   });
 
@@ -32,18 +28,6 @@ const AutomationPanel = ({ onClientCreated }) => {
       let data = {};
 
       switch (source) {
-        case 'linkedin':
-          endpoint = '/linkedin';
-          data = { linkedinUrl: formData.linkedinUrl };
-          break;
-        case 'upwork':
-          endpoint = '/upwork';
-          data = { upworkUrl: formData.upworkUrl };
-          break;
-        case 'fiverr':
-          endpoint = '/fiverr';
-          data = { fiverrUrl: formData.fiverrUrl };
-          break;
         case 'email':
           endpoint = '/email';
           data = { emailContent: formData.emailContent };
@@ -69,194 +53,167 @@ const AutomationPanel = ({ onClientCreated }) => {
     }
   };
 
-  const tabs = [
-    { id: 'linkedin', label: 'LinkedIn', icon: '🔗' },
-    { id: 'upwork', label: 'Upwork', icon: '💼' },
-    { id: 'fiverr', label: 'Fiverr', icon: '🎯' },
-    { id: 'email', label: 'Email Parser', icon: '📧' }
-  ];
-
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">🤖 Client Automation</h2>
-      
-      {/* Tab Navigation */}
-      <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-lg">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-800'
-            }`}
-          >
-            <span className="mr-2">{tab.icon}</span>
-            {tab.label}
-          </button>
-        ))}
+    <div className="bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-100 rounded-2xl shadow-xl overflow-hidden border border-purple-200">
+      {/* Header Section */}
+      <div className="bg-gradient-to-r from-purple-600 to-blue-600 px-8 py-6 text-white">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold">Smart Client Automation</h2>
+              <p className="text-blue-100 text-sm">Extract client data automatically from message content</p>
+            </div>
+          </div>
+          
+        </div>
       </div>
 
-      {/* Error/Success Messages */}
-      {error && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          {error}
-        </div>
-      )}
-      
-      {success && (
-        <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded">
-          {success}
-        </div>
-      )}
+      <div className="p-8">
 
-      {/* LinkedIn Tab */}
-      {activeTab === 'linkedin' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">LinkedIn Profile Extraction</h3>
-            <p className="text-gray-600 mb-4">
-              Paste a LinkedIn profile URL to automatically extract client information and create a profile.
-            </p>
+        {/* Error/Success Messages */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl shadow-sm animate-fade-in">
+            <div className="flex items-center gap-3">
+              <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="font-medium">{error}</span>
+            </div>
           </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              LinkedIn Profile URL
-            </label>
-            <input
-              type="url"
-              value={formData.linkedinUrl}
-              onChange={(e) => handleInputChange('linkedinUrl', e.target.value)}
-              placeholder="https://www.linkedin.com/in/john-doe"
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+        )}
+        
+        {success && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl shadow-sm animate-fade-in">
+            <div className="flex items-center gap-3">
+              {/* <svg className="w-5 h-5 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg> */}
+              <span className="font-medium">{success}</span>
+            </div>
           </div>
-          
-          <button
-            onClick={() => handleSubmit('linkedin')}
-            disabled={loading || !formData.linkedinUrl}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Extracting...' : 'Extract & Create Client'}
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* Upwork Tab */}
-      {activeTab === 'upwork' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Upwork Profile Extraction</h3>
-            <p className="text-gray-600 mb-4">
-              Paste an Upwork profile URL to automatically extract client information.
-            </p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Upwork Profile URL
-            </label>
-            <input
-              type="url"
-              value={formData.upworkUrl}
-              onChange={(e) => handleInputChange('upworkUrl', e.target.value)}
-              placeholder="https://www.upwork.com/freelancers/~0123456789"
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          
-          <button
-            onClick={() => handleSubmit('upwork')}
-            disabled={loading || !formData.upworkUrl}
-            className="w-full bg-green-600 text-white py-3 px-4 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Extracting...' : 'Extract & Create Client'}
-          </button>
-        </div>
-      )}
 
-      {/* Fiverr Tab */}
-      {activeTab === 'fiverr' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Fiverr Profile Extraction</h3>
-            <p className="text-gray-600 mb-4">
-              Paste a Fiverr profile URL to automatically extract client information.
-            </p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Fiverr Profile URL
-            </label>
-            <input
-              type="url"
-              value={formData.fiverrUrl}
-              onChange={(e) => handleInputChange('fiverrUrl', e.target.value)}
-              placeholder="https://www.fiverr.com/username"
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          
-          <button
-            onClick={() => handleSubmit('fiverr')}
-            disabled={loading || !formData.fiverrUrl}
-            className="w-full bg-purple-600 text-white py-3 px-4 rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Extracting...' : 'Extract & Create Client'}
-          </button>
-        </div>
-      )}
 
-      {/* Email Parser Tab */}
-      {activeTab === 'email' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">Email Content Parser</h3>
-            <p className="text-gray-600 mb-4">
-              Paste email content to automatically extract client information and create a profile.
-            </p>
+        {/* Email Parser */}
+        <div className="bg-white rounded-2xl shadow-lg p-8 border border-orange-100">
+            <div className="flex items-start gap-4 mb-6">
+              
+              <div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Content Parser</h3>
+                
+              </div>
+            </div>
+            
+            <div className="space-y-6">
+              <div>
+                <label htmlFor="email-content" className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                  
+                  
+                </label>
+                <div className="relative">
+                  <textarea
+                    id="email-content"
+                    value={formData.emailContent}
+                    onChange={(e) => handleInputChange('emailContent', e.target.value)}
+                    placeholder="Paste your email content here... The AI will automatically detect and extract client information including names, contact details, and relevant business information."
+                    rows="8"
+                    className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 focus:bg-white transition-all duration-200 resize-none"
+                  />
+                  <div className="absolute top-4 right-4">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                </div>
+                
+              </div>
+              
+              <button
+                onClick={() => handleSubmit('email')}
+                disabled={loading || !formData.emailContent}
+                className="w-full bg-gradient-to-r from-orange-600 to-orange-700 text-white py-4 px-6 rounded-xl font-semibold shadow-lg hover:shadow-xl transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all duration-200 flex items-center justify-center gap-3"
+              >
+                {loading ? (
+                  <>
+                    <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Parsing Content...
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Parse & Create Client
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email Content
-            </label>
-            <textarea
-              value={formData.emailContent}
-              onChange={(e) => handleInputChange('emailContent', e.target.value)}
-              placeholder="Paste the email content here..."
-              rows="6"
-              className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          
-          <button
-            onClick={() => handleSubmit('email')}
-            disabled={loading || !formData.emailContent}
-            className="w-full bg-orange-600 text-white py-3 px-4 rounded-md hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Parsing...' : 'Parse & Create Client'}
-          </button>
-        </div>
-      )}
 
-      {/* Webhook Information */}
-      <div className="mt-8 p-4 bg-gray-50 rounded-lg">
-        <h4 className="font-semibold text-gray-800 mb-2">🔗 Webhook Integration</h4>
-        <p className="text-sm text-gray-600 mb-3">
-          Use this webhook URL to integrate with external forms and automation tools:
-        </p>
-        <div className="bg-gray-100 p-3 rounded border">
-          <code className="text-sm text-gray-800 break-all">
-            {process.env.REACT_APP_API_URL}/api/webhook/client
-          </code>
+        {/* Enhanced Webhook Information */}
+        <div className="mt-8 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 border border-indigo-200">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </div>
+            <div className="flex-1">
+              <h4 className="text-lg font-bold text-gray-800 mb-2 flex items-center gap-2">
+                Webhook Integration
+                <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full font-medium">API</span>
+              </h4>
+              <p className="text-sm text-gray-600 mb-4">
+                Connect external tools and services directly to your client database with our webhook endpoint.
+              </p>
+              
+              <div className="bg-white rounded-xl p-4 border border-indigo-100 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Webhook URL</span>
+                  <button 
+                    onClick={() => navigator.clipboard?.writeText(`${process.env.REACT_APP_API_URL}/api/webhook/client`)}
+                    className="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-2 py-1 rounded-lg transition-colors duration-200"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <code className="text-sm text-gray-800 break-all bg-gray-50 p-3 rounded-lg block font-mono">
+                  {process.env.REACT_APP_API_URL}/api/webhook/client
+                </code>
+              </div>
+              
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white bg-opacity-60 rounded-lg p-4 border border-indigo-100">
+                  <h5 className="font-semibold text-gray-800 text-sm mb-2">✨ Features</h5>
+                  <ul className="text-xs text-gray-600 space-y-1">
+                    <li>• Real-time client creation</li>
+                    <li>• JSON payload support</li>
+                    <li>• Automatic data validation</li>
+                    <li>• Error handling & logging</li>
+                  </ul>
+                </div>
+                <div className="bg-white bg-opacity-60 rounded-lg p-4 border border-indigo-100">
+                  <h5 className="font-semibold text-gray-800 text-sm mb-2">🔧 Use Cases</h5>
+                  <ul className="text-xs text-gray-600 space-y-1">
+                    <li>• Contact forms integration</li>
+                    <li>• CRM synchronization</li>
+                    <li>• Lead capture automation</li>
+                    <li>• Third-party tools</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <p className="text-xs text-gray-500 mt-2">
-          Send POST requests with client data to automatically create profiles.
-        </p>
       </div>
     </div>
   );

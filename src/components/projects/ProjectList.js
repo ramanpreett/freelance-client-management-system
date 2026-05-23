@@ -137,15 +137,7 @@ const ProjectList = ({ projects, clients, onProjectClick, onDelete, onUpdate }) 
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="w-16 bg-gray-200 rounded-full h-2 mr-2">
-                        <div 
-                          className={`h-2 rounded-full ${getProgressColor(project.progress)}`}
-                          style={{ width: `${project.progress}%` }}
-                        ></div>
-                      </div>
-                      <span className="text-sm text-gray-900">{project.progress}%</span>
-                    </div>
+                    <span className="text-sm text-gray-900">{project.progress}%</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">

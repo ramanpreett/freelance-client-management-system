@@ -55,7 +55,7 @@ const Sidebar = ({ activePage, onPageChange }) => {
             <span className="text-white font-bold text-lg">C</span>
           </div>
           <div>
-            <div className="font-bold text-gray-800">ClientPulse</div>
+            <div className="font-bold text-gray-800">ClientPlus</div>
             <div className="text-xs text-gray-500">Pro</div>
           </div>
         </div>
@@ -88,10 +88,6 @@ const Sidebar = ({ activePage, onPageChange }) => {
         <div className="mt-8 pt-8 border-t border-gray-200">
           <h3 className="text-sm font-semibold text-gray-800 mb-3">Quick Stats</h3>
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-600">Active Clients</span>
-              <span className="font-semibold text-green-600">12</span>
-            </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-gray-600">Pending Invoices</span>
               <span className="font-semibold text-orange-600">5</span>

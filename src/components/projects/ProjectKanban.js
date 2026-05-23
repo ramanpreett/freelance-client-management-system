@@ -51,14 +51,28 @@ const ProjectKanban = ({ projects, clients, onProjectClick, onUpdate }) => {
 
   const handleDragStart = (e, project) => {
     setDraggedProject(project);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', e.target.outerHTML);
   };
 
   const handleDragOver = (e) => {
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.currentTarget.classList.add('ring-2', 'ring-blue-400', 'ring-opacity-50');
+  };
+
+  const handleDragLeave = (e) => {
+    e.currentTarget.classList.remove('ring-2', 'ring-blue-400', 'ring-opacity-50');
   };
 
   const handleDrop = async (e, columnId) => {
     e.preventDefault();
+    e.currentTarget.classList.remove('ring-2', 'ring-blue-400', 'ring-opacity-50');
+    
     if (!draggedProject) return;
 
     let newStatus = draggedProject.status;
@@ -93,6 +107,10 @@ const ProjectKanban = ({ projects, clients, onProjectClick, onUpdate }) => {
       console.error('Failed to update project:', err);
     }
 
+    setDraggedProject(null);
+  };
+
+  const handleDragEnd = () => {
     setDraggedProject(null);
   };
 
@@ -135,8 +153,10 @@ const ProjectKanban = ({ projects, clients, onProjectClick, onUpdate }) => {
           return (
             <div
               key={column.id}
-              className={`${column.color} rounded-lg p-4 min-h-[600px]`}
+              className={`${column.color} rounded-lg p-4 min-h-[600px] transition-all duration-200`}
               onDragOver={handleDragOver}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, column.id)}
             >
               <div className="flex items-center justify-between mb-4">
@@ -165,8 +185,11 @@ const ProjectKanban = ({ projects, clients, onProjectClick, onUpdate }) => {
                         key={project._id}
                         draggable
                         onDragStart={(e) => handleDragStart(e, project)}
+                        onDragEnd={handleDragEnd}
                         onClick={() => onProjectClick(project)}
-                        className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 cursor-pointer hover:shadow-md transition-shadow"
+                        className={`bg-white rounded-lg shadow-sm border border-gray-200 p-4 cursor-pointer hover:shadow-md transition-all duration-200 ${
+                          draggedProject && draggedProject._id === project._id ? 'opacity-50 scale-95' : ''
+                        }`}
                       >
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
@@ -183,20 +206,6 @@ const ProjectKanban = ({ projects, clients, onProjectClick, onUpdate }) => {
                         </div>
 
                         <div className="space-y-2">
-                          {/* Progress Bar */}
-                          <div>
-                            <div className="flex justify-between text-xs mb-1">
-                              <span className="text-gray-600">Progress</span>
-                              <span className="text-gray-800">{project.progress}%</span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2">
-                              <div
-                                className={`h-2 rounded-full ${getProgressColor(project.progress)}`}
-                                style={{ width: `${project.progress}%` }}
-                              ></div>
-                            </div>
-                          </div>
-
                           {/* Budget */}
                           <div className="flex justify-between items-center">
                             <span className="text-xs font-medium text-gray-800">

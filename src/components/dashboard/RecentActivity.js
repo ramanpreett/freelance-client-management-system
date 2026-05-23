@@ -1,6 +1,7 @@
 import React from 'react';
 
-const RecentActivity = ({ activities }) => {
+const RecentActivity = ({ activities, onPageChange }) => {
+
   const getActivityIcon = (type) => {
     switch (type) {
       case 'client':
@@ -71,10 +72,13 @@ const RecentActivity = ({ activities }) => {
       
       <div className="space-y-4">
         {activities.map((activity) => (
-          <div key={activity.id} className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors duration-150">
+          <div 
+            key={activity.id} 
+            className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors duration-150"
+          >
             <div className="flex-shrink-0">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm ${getActivityColor(activity.color)}`}>
-                {getActivityIcon(activity.type)}
+                {activity.icon || getActivityIcon(activity.type)}
               </div>
             </div>
             
@@ -97,7 +101,10 @@ const RecentActivity = ({ activities }) => {
       
       {activities.length >= 10 && (
         <div className="mt-4 pt-4 border-t border-gray-200">
-          <button className="w-full text-sm text-blue-600 hover:text-blue-800 font-medium">
+          <button 
+            onClick={() => onPageChange('analytics')}
+            className="w-full text-sm text-blue-600 hover:text-blue-800 font-medium"
+          >
             Load more activities
           </button>
         </div>

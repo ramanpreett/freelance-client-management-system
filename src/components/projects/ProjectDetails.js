@@ -193,34 +193,18 @@ const ProjectDetails = ({ project, clients, onBack, onUpdate, onDelete }) => {
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Progress Overview</h3>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Project Information</h3>
                   <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-600">Project Progress</span>
-                        <span className="text-gray-800">{project.progress}%</span>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="text-sm text-gray-600">Progress</span>
+                        <div className="text-lg font-semibold text-gray-800">{project.progress}%</div>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-3">
-                        <div
-                          className={`h-3 rounded-full ${getProgressColor(project.progress)}`}
-                          style={{ width: `${project.progress}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-600">Payment Progress</span>
-                        <span className="text-gray-800">
-                          {project.budget > 0 ? Math.round((project.amountPaid / project.budget) * 100) : 0}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-3">
-                        <div
-                          className="h-3 rounded-full bg-green-500"
-                          style={{ 
-                            width: `${project.budget > 0 ? Math.min((project.amountPaid / project.budget) * 100, 100) : 0}%` 
-                          }}
-                        ></div>
+                      <div>
+                        <span className="text-sm text-gray-600">Payment Status</span>
+                        <div className="text-lg font-semibold text-gray-800">
+                          {project.budget > 0 ? Math.round((project.amountPaid / project.budget) * 100) : 0}% paid
+                        </div>
                       </div>
                     </div>
                   </div>

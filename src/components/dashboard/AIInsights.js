@@ -4,24 +4,6 @@ const AIInsights = ({ clients, invoices, tasks }) => {
   const generateInsights = () => {
     const insights = [];
     
-    // Client engagement insights
-    const inactiveClients = clients.filter(client => {
-      const lastActivity = new Date(client.createdAt || Date.now());
-      const daysSinceActivity = (new Date() - lastActivity) / (1000 * 60 * 60 * 24);
-      return daysSinceActivity > 30;
-    });
-    
-    if (inactiveClients.length > 0) {
-      insights.push({
-        type: 'warning',
-        icon: '⚠️',
-        title: 'Client Follow-up Needed',
-        message: `${inactiveClients.length} client${inactiveClients.length > 1 ? 's' : ''} haven't been active in 30+ days. Consider reaching out to re-engage.`,
-        action: 'View Inactive Clients',
-        priority: 'high'
-      });
-    }
-    
     // Invoice insights
     const overdueInvoices = invoices.filter(invoice => {
       if (invoice.status === 'Paid') return false;

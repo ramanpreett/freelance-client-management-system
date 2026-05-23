@@ -1,22 +1,28 @@
 import React, { useState } from "react";
 import axios from "axios";
+import { API_URL } from "../config";
 
-const API_URL = process.env.REACT_APP_API_URL + "/api/login";
+const LOGIN_URL = `${API_URL}/api/login`;
 
 const Login = ({ onLogin }) => {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError("");
+    
     try {
-      const res = await axios.post(API_URL, { username, password });
+      const res = await axios.post(LOGIN_URL, { email, password });
       localStorage.setItem("token", res.data.token);
-      setError("");
       onLogin();
     } catch (err) {
-      setError("Invalid credentials");
+      setError(err.response?.data?.error || "Invalid credentials");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -25,9 +31,10 @@ const Login = ({ onLogin }) => {
       <h2 className="text-xl font-semibold mb-4 text-center">Login</h2>
       <input
         className="border p-2 w-full rounded"
-        placeholder="Username"
-        value={username}
-        onChange={e => setUsername(e.target.value)}
+        type="email"
+        placeholder="Email"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
         required
       />
       <input
@@ -38,7 +45,13 @@ const Login = ({ onLogin }) => {
         onChange={e => setPassword(e.target.value)}
         required
       />
-      <button className="bg-blue-500 text-white px-3 py-2 rounded w-full" type="submit">Login</button>
+      <button 
+        className="bg-blue-500 text-white px-3 py-2 rounded w-full disabled:opacity-50" 
+        type="submit"
+        disabled={loading}
+      >
+        {loading ? "Logging in..." : "Login"}
+      </button>
       {error && <div className="text-red-500 text-center">{error}</div>}
     </form>
   );

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-const TaskList = ({ tasks, onTaskUpdate }) => {
+const TaskList = ({ tasks, onTaskUpdate, onPageChange }) => {
   const [completedTasks, setCompletedTasks] = useState(new Set());
 
   const getPriorityColor = (priority) => {
@@ -50,6 +50,23 @@ const TaskList = ({ tasks, onTaskUpdate }) => {
   const handleSnooze = (taskId) => {
     // In a real app, you'd update the task due date in the backend
     console.log(`Snoozing task: ${taskId}`);
+  };
+
+  const handleGoToTask = (task) => {
+    // Navigate to the appropriate page based on task type
+    switch (task.type) {
+      case 'invoice':
+        onPageChange('invoices');
+        break;
+      case 'meeting':
+        onPageChange('meetings');
+        break;
+      case 'project':
+        onPageChange('projects');
+        break;
+      default:
+        onPageChange('dashboard');
+    }
   };
 
   const filteredTasks = tasks.filter(task => !completedTasks.has(task.id));
@@ -106,7 +123,10 @@ const TaskList = ({ tasks, onTaskUpdate }) => {
                     >
                       Snooze
                     </button>
-                    <button className="text-xs bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors">
+                    <button 
+                      onClick={() => handleGoToTask(task)}
+                      className="text-xs bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
+                    >
                       Go to Task
                     </button>
                   </div>

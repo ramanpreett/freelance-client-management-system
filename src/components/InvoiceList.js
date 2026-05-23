@@ -24,7 +24,7 @@ const InvoiceList = ({ invoices, clients, onDelete, onMarkPaid, onExportPDF }) =
             )}
           </div>
           <div className="flex gap-2 mt-2 md:mt-0">
-            {inv.status === "Unpaid" && <button className="bg-blue-500 text-white px-2 py-1 rounded" onClick={() => onMarkPaid(inv._id)}>Mark Paid</button>}
+            {inv.status === "Unpaid" && <button className="bg-blue-500 text-white px-2 py-1 rounded" onClick={() => { console.log('Mark paid button clicked for invoice:', inv._id); onMarkPaid(inv._id); }}>Mark Paid</button>}
             <button className="bg-red-500 text-white px-2 py-1 rounded" onClick={() => onDelete(inv._id)}>Delete</button>
             <button className="bg-gray-500 text-white px-2 py-1 rounded" onClick={() => onExportPDF(inv)}>Export PDF</button>
           </div>

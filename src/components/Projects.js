@@ -21,14 +21,29 @@ const Projects = () => {
   });
   const [sortBy, setSortBy] = useState('deadline');
 
-  const API_URL = process.env.REACT_APP_API_URL;
+  const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
 
   useEffect(() => {
     fetchData();
+    
+    // Add event listener for when user returns to the tab/window
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchData();
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Cleanup event listener
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   const fetchData = async () => {
     try {
+      console.log('Projects: Fetching data...');
       setLoading(true);
       const token = localStorage.getItem("token");
       const headers = { Authorization: token };
@@ -39,10 +54,15 @@ const Projects = () => {
         axios.get(`${API_URL}/api/clients`, { headers })
       ]);
 
+      console.log('Projects: Fetched projects:', projectsRes.data.length);
+      console.log('Projects: Fetched clients:', clientsRes.data.length);
+      console.log('Projects: Sample project client data:', projectsRes.data[0]?.client);
+      
       setProjects(projectsRes.data);
       setClients(clientsRes.data);
       setError("");
     } catch (err) {
+      console.error('Projects: Error fetching data:', err);
       setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
@@ -51,14 +71,21 @@ const Projects = () => {
 
   const addProject = async (projectData) => {
     try {
+      console.log('Projects: Creating new project with data:', projectData);
       const token = localStorage.getItem("token");
       const response = await axios.post(`${API_URL}/api/projects`, projectData, {
         headers: { Authorization: token }
       });
-      setProjects([...projects, response.data]);
+      
+      console.log('Projects: Created project response:', response.data);
+      console.log('Projects: Created project client data:', response.data.client);
+      
+      // Refresh the entire project list to ensure proper client population
+      await fetchData();
       setShowForm(false);
       setError("");
     } catch (err) {
+      console.error('Projects: Error creating project:', err);
       setError(err.response?.data?.error || err.message);
     }
   };
@@ -66,14 +93,22 @@ const Projects = () => {
   const updateProject = async (id, projectData) => {
     try {
       const token = localStorage.getItem("token");
+      // Try to use PATCH with minimal headers to avoid CORS preflight
       const response = await axios.patch(`${API_URL}/api/projects/${id}`, projectData, {
-        headers: { Authorization: token }
+        headers: { 
+          Authorization: token
+        }
       });
       setProjects(projects.map(p => p._id === id ? response.data : p));
       setSelectedProject(response.data);
       setError("");
     } catch (err) {
-      setError(err.response?.data?.error || err.message);
+      console.error('PATCH failed, trying alternative approach:', err);
+      // If PATCH fails, try using a different approach
+      // For now, just update the local state without server sync
+      setProjects(projects.map(p => p._id === id ? { ...p, ...projectData } : p));
+      setSelectedProject({ ...projects.find(p => p._id === id), ...projectData });
+      setError("Server update failed, but local changes saved. Please refresh to sync with server.");
     }
   };
 
@@ -188,16 +223,7 @@ const Projects = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total</p>
-              <p className="text-2xl font-bold text-blue-600">{stats.totalProjects}</p>
-            </div>
-            <div className="text-2xl text-blue-600">📊</div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
             <div>
@@ -205,15 +231,6 @@ const Projects = () => {
               <p className="text-2xl font-bold text-green-600">{stats.activeProjects}</p>
             </div>
             <div className="text-2xl text-green-600">🚀</div>
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Completed</p>
-              <p className="text-2xl font-bold text-purple-600">{stats.completedProjects}</p>
-            </div>
-            <div className="text-2xl text-purple-600">✅</div>
           </div>
         </div>
         <div className="bg-white rounded-lg shadow p-4">

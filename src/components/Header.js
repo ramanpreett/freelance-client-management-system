@@ -1,8 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import { API_URL } from "../config";
 
-const Header = () => {
+const Header = ({ onLogout, onPageChange }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [user, setUser] = useState(null);
 
   // Mock notification data
   const notifications = [
@@ -11,25 +14,46 @@ const Header = () => {
       type: 'invoice',
       message: 'Invoice #1234 is overdue',
       time: '2 hours ago',
-      read: false
+      read: false,
+      action: () => onPageChange('invoices')
     },
     {
       id: 2,
       type: 'meeting',
       message: 'Meeting with John Doe in 30 minutes',
       time: '30 minutes ago',
-      read: false
+      read: false,
+      action: () => onPageChange('meetings')
     },
     {
       id: 3,
       type: 'client',
       message: 'New client added: Jane Smith',
       time: '1 day ago',
-      read: true
+      read: true,
+      action: () => onPageChange('clients')
     }
   ];
 
   const unreadCount = notifications.filter(n => !n.read).length;
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (token) {
+          const response = await axios.get(`${API_URL}/api/user/profile`, {
+            headers: { Authorization: token }
+          });
+          setUser(response.data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch user profile:", err);
+      }
+    };
+
+    fetchUserProfile();
+  }, [API_URL]);
 
   const getNotificationIcon = (type) => {
     const icons = {
@@ -56,7 +80,7 @@ const Header = () => {
       <div className="flex items-center justify-between">
         {/* Logo/Brand */}
         <div className="flex items-center space-x-4">
-          <div className="text-2xl font-bold text-blue-600">ClientPulse</div>
+          <div className="text-2xl font-bold text-blue-600">ClientPlus</div>
           <div className="hidden md:block text-sm text-gray-500">
             Freelance Management System
           </div>
@@ -84,7 +108,14 @@ const Header = () => {
                 <div className="p-4 border-b border-gray-200">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-gray-800">Notifications</h3>
-                    <button className="text-sm text-blue-600 hover:text-blue-800">
+                    <button 
+                      onClick={() => {
+                        // In a real app, this would mark all notifications as read
+                        console.log("Mark all notifications as read");
+                        setShowNotifications(false);
+                      }}
+                      className="text-sm text-blue-600 hover:text-blue-800"
+                    >
                       Mark all read
                     </button>
                   </div>
@@ -99,7 +130,11 @@ const Header = () => {
                     notifications.map(notification => (
                       <div
                         key={notification.id}
-                        className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                        onClick={() => {
+                          notification.action();
+                          setShowNotifications(false);
+                        }}
+                        className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${
                           !notification.read ? 'bg-blue-50' : ''
                         }`}
                       >
@@ -121,7 +156,13 @@ const Header = () => {
                 </div>
                 
                 <div className="p-4 border-t border-gray-200">
-                  <button className="w-full text-sm text-blue-600 hover:text-blue-800 font-medium">
+                  <button 
+                    onClick={() => {
+                      onPageChange('analytics');
+                      setShowNotifications(false);
+                    }}
+                    className="w-full text-sm text-blue-600 hover:text-blue-800 font-medium"
+                  >
                     View all notifications →
                   </button>
                 </div>
@@ -136,10 +177,10 @@ const Header = () => {
               className="flex items-center space-x-2 p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-medium">
-                U
+                {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
               </div>
               <div className="hidden md:block text-left">
-                <div className="text-sm font-medium text-gray-800">User</div>
+                <div className="text-sm font-medium text-gray-800">{user?.name || 'User'}</div>
                 <div className="text-xs text-gray-500">Freelancer</div>
               </div>
               <span className="text-gray-400">▼</span>
@@ -154,24 +195,48 @@ const Header = () => {
                       U
                     </div>
                     <div>
-                      <div className="font-medium text-gray-800">User Name</div>
-                      <div className="text-sm text-gray-500">user@example.com</div>
+                      <div className="font-medium text-gray-800">{user?.name || 'User Name'}</div>
+                      <div className="text-sm text-gray-500">{user?.email || 'user@example.com'}</div>
                     </div>
                   </div>
                 </div>
                 
                 <div className="py-2">
-                  <button className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                  <button 
+                    onClick={() => {
+                      onPageChange('settings');
+                      setShowProfile(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
                     Profile Settings
                   </button>
-                  <button className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                  <button 
+                    onClick={() => {
+                      onPageChange('settings');
+                      setShowProfile(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
                     Account Settings
                   </button>
-                  <button className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                  <button 
+                    onClick={() => {
+                      onPageChange('settings');
+                      setShowProfile(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
                     Billing & Plans
                   </button>
                   <hr className="my-2" />
-                  <button className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                  <button 
+                    onClick={() => {
+                      onLogout();
+                      setShowProfile(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
+                  >
                     Sign Out
                   </button>
                 </div>

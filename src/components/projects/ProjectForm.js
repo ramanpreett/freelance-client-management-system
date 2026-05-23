@@ -16,7 +16,9 @@ const ProjectForm = ({ clients, onSave, onCancel, editingProject }) => {
     category: "",
     tags: [],
     requirements: "",
-    deliverables: []
+    deliverables: [],
+    recurring: false,
+    monthlyAmount: ""
   });
 
   const [newTag, setNewTag] = useState("");
@@ -39,16 +41,18 @@ const ProjectForm = ({ clients, onSave, onCancel, editingProject }) => {
         category: editingProject.category || "",
         tags: editingProject.tags || [],
         requirements: editingProject.requirements || "",
-        deliverables: editingProject.deliverables || []
+        deliverables: editingProject.deliverables || [],
+        recurring: editingProject.recurring || false,
+        monthlyAmount: editingProject.monthlyAmount || ""
       });
     }
   }, [editingProject]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: type === 'checkbox' ? checked : value
     }));
   };
 
@@ -59,7 +63,8 @@ const ProjectForm = ({ clients, onSave, onCancel, editingProject }) => {
       ...formData,
       budget: parseFloat(formData.budget) || 0,
       amountPaid: parseFloat(formData.amountPaid) || 0,
-      progress: parseInt(formData.progress) || 0
+      progress: parseInt(formData.progress) || 0,
+      monthlyAmount: parseFloat(formData.monthlyAmount) || 0
     };
 
     onSave(projectData);
@@ -286,6 +291,49 @@ const ProjectForm = ({ clients, onSave, onCancel, editingProject }) => {
               step="0.01"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
+          </div>
+        </div>
+
+        {/* Recurring Revenue Section */}
+        <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+          <h3 className="text-lg font-semibold text-blue-800 mb-4 flex items-center">
+            <span className="mr-2">💰</span>
+            Recurring Revenue
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                name="recurring"
+                checked={formData.recurring}
+                onChange={handleChange}
+                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              />
+              <label className="ml-2 block text-sm font-medium text-gray-700">
+                This is a recurring project
+              </label>
+            </div>
+
+            {formData.recurring && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Monthly Amount ($)
+                </label>
+                <input
+                  type="number"
+                  name="monthlyAmount"
+                  value={formData.monthlyAmount}
+                  onChange={handleChange}
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter monthly recurring amount"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  This amount will be counted as recurring revenue on your dashboard
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,34 +1,64 @@
 import React from 'react';
 
-const QuickStats = ({ stats }) => {
+
+const QuickStats = ({ stats, previousStats }) => {
+  const calculateTrend = (current, previous) => {
+    if (!previous || previous === 0) return { value: 0, direction: 'neutral' };
+    const change = ((current - previous) / previous) * 100;
+    return {
+      value: Math.abs(change).toFixed(1),
+      direction: change > 0 ? 'up' : change < 0 ? 'down' : 'neutral'
+    };
+  };
+
+  const getTrendIcon = (direction) => {
+    switch (direction) {
+      case 'up': return '↗';
+      case 'down': return '↘';
+      default: return '→';
+    }
+  };
+
+  const getTrendColor = (direction) => {
+    switch (direction) {
+      case 'up': return 'text-green-500';
+      case 'down': return 'text-red-500';
+      default: return 'text-gray-500';
+    }
+  };
+
   const statCards = [
     {
       title: 'Total Clients',
       value: stats.totalClients,
       icon: '👥',
       color: 'bg-blue-500',
-      textColor: 'text-blue-600'
+      textColor: 'text-blue-600',
+      trend: calculateTrend(stats.totalClients, previousStats?.totalClients)
     },
     {
       title: 'Active Projects',
       value: stats.activeProjects,
       icon: '🚀',
       color: 'bg-green-500',
-      textColor: 'text-green-600'
+      textColor: 'text-green-600',
+      trend: calculateTrend(stats.activeProjects, previousStats?.activeProjects)
     },
     {
       title: 'Pending Invoices',
       value: stats.pendingInvoices,
       icon: '📄',
       color: 'bg-orange-500',
-      textColor: 'text-orange-600'
+      textColor: 'text-orange-600',
+      trend: calculateTrend(stats.pendingInvoices, previousStats?.pendingInvoices)
     },
     {
       title: 'Upcoming Meetings',
       value: stats.upcomingMeetings,
       icon: '📅',
       color: 'bg-purple-500',
-      textColor: 'text-purple-600'
+      textColor: 'text-purple-600',
+      trend: calculateTrend(stats.upcomingMeetings, previousStats?.upcomingMeetings)
     }
   ];
 
@@ -53,11 +83,17 @@ const QuickStats = ({ stats }) => {
             </div>
           </div>
           
-          {/* Optional: Add trend indicator */}
-          <div className="mt-4 flex items-center text-sm">
-            <span className="text-green-500 mr-1">↗</span>
-            <span className="text-gray-500">+12% from last month</span>
-          </div>
+          {/* Trend indicator */}
+          {stat.trend.value > 0 && (
+            <div className="mt-4 flex items-center text-sm">
+              <span className={`mr-1 ${getTrendColor(stat.trend.direction)}`}>
+                {getTrendIcon(stat.trend.direction)}
+              </span>
+              <span className="text-gray-500">
+                {stat.trend.direction === 'up' ? '+' : stat.trend.direction === 'down' ? '-' : ''}{stat.trend.value}% from last month
+              </span>
+            </div>
+          )}
         </div>
       ))}
     </div>

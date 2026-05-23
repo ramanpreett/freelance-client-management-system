@@ -6,11 +6,15 @@ import Clients from "./components/Clients";
 import Projects from "./components/Projects";
 import Invoices from "./components/Invoices";
 import Meetings from "./components/Meetings";
+import Settings from "./components/Settings";
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 
 const App = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("token"));
+  // Check for existing token on app start
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return localStorage.getItem("token") !== null;
+  });
   const [activePage, setActivePage] = useState('dashboard');
 
   const handleLogin = () => {
@@ -26,7 +30,7 @@ const App = () => {
   const renderPage = () => {
     switch (activePage) {
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard onPageChange={setActivePage} />;
       case 'clients':
         return <Clients />;
       case 'invoices':
@@ -43,14 +47,9 @@ const App = () => {
           </div>
         );
       case 'settings':
-        return (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Settings</h2>
-            <p className="text-gray-600">Account settings and preferences coming soon...</p>
-          </div>
-        );
+        return <Settings />;
       default:
-        return <Dashboard />;
+        return <Dashboard onPageChange={setActivePage} />;
     }
   };
 
@@ -68,7 +67,7 @@ const App = () => {
               <p className="text-sm text-gray-600">
                 Already have an account?{' '}
                 <button
-                  onClick={() => setActivePage('dashboard')}
+                  onClick={() => setActivePage('login')}
                   className="text-blue-600 hover:text-blue-800"
                 >
                   Login
@@ -106,7 +105,7 @@ const App = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <Header />
+      <Header onLogout={handleLogout} onPageChange={setActivePage} />
       
       <div className="flex">
         {/* Sidebar */}

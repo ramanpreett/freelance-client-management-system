@@ -25,9 +25,9 @@ const InvoiceForm = ({ clients, onSave }) => {
           <option key={c._id} value={c._id}>{c.name}</option>
         ))}
       </select>
-      <input className="border p-2 w-full" type="number" min="0" step="0.01" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} required />
+      <input className="border p-2 w-full" type="number" min="0" step="0.01" placeholder="Enter invoice amount (e.g., 1500.00)" value={amount} onChange={e => setAmount(e.target.value)} required />
       <input className="border p-2 w-full" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} required />
-      <textarea className="border p-2 w-full" placeholder="Description of services" value={description} onChange={e => setDescription(e.target.value)} rows="3" />
+      <textarea className="border p-2 w-full" placeholder="Describe the services provided or project details" value={description} onChange={e => setDescription(e.target.value)} rows="3" />
       <select className="border p-2 w-full" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="Unpaid">Unpaid</option>
         <option value="Paid">Paid</option>

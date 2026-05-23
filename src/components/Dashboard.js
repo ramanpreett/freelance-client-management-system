@@ -1,5 +1,7 @@
+
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { API_URL } from "../config";
 import QuickStats from "./dashboard/QuickStats";
 import RecentActivity from "./dashboard/RecentActivity";
 import TaskList from "./dashboard/TaskList";
@@ -9,7 +11,7 @@ import PlatformInsights from "./dashboard/PlatformInsights";
 import QuickActions from "./dashboard/QuickActions";
 import AIInsights from "./dashboard/AIInsights";
 
-const Dashboard = () => {
+const Dashboard = ({ onPageChange }) => {
   const [dashboardData, setDashboardData] = useState({
     stats: {
       totalClients: 0,
@@ -22,6 +24,7 @@ const Dashboard = () => {
     meetings: [],
     clients: [],
     invoices: [],
+    projects: [],
     financialData: {
       monthlyIncome: 0,
       pendingPayments: 0,
@@ -32,46 +35,72 @@ const Dashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  const API_URL = process.env.REACT_APP_API_URL;
+  const baseUrl = API_URL || process.env.REACT_APP_API_URL || "http://localhost:5000";
 
   useEffect(() => {
     fetchDashboardData();
+    
+    // Listen for updates from other pages
+    const handleDataUpdate = () => {
+      fetchDashboardData();
+    };
+    
+    // Add event listeners for data updates
+    window.addEventListener('invoiceUpdated', handleDataUpdate);
+    window.addEventListener('invoiceCreated', handleDataUpdate);
+    window.addEventListener('projectUpdated', handleDataUpdate);
+    window.addEventListener('projectCreated', handleDataUpdate);
+    window.addEventListener('clientUpdated', handleDataUpdate);
+    window.addEventListener('clientCreated', handleDataUpdate);
+    
+    // Cleanup event listeners on unmount
+    return () => {
+      window.removeEventListener('invoiceUpdated', handleDataUpdate);
+      window.removeEventListener('invoiceCreated', handleDataUpdate);
+      window.removeEventListener('projectUpdated', handleDataUpdate);
+      window.removeEventListener('projectCreated', handleDataUpdate);
+      window.removeEventListener('clientUpdated', handleDataUpdate);
+      window.removeEventListener('clientCreated', handleDataUpdate);
+    };
   }, []);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
-      const headers = { Authorization: token };
+      const headers = { Authorization: token ? `Bearer ${token}` : "" };
 
       // Fetch all data in parallel
-      const [clientsRes, invoicesRes, meetingsRes] = await Promise.all([
-        axios.get(`${API_URL}/api/clients`, { headers }),
-        axios.get(`${API_URL}/api/invoices`, { headers }),
-        axios.get(`${API_URL}/api/meetings`, { headers })
+      const [clientsRes, invoicesRes, meetingsRes, projectsRes] = await Promise.all([
+        axios.get(`${baseUrl}/api/clients`, { headers }),
+        axios.get(`${baseUrl}/api/invoices`, { headers }),
+        axios.get(`${baseUrl}/api/meetings`, { headers }),
+        axios.get(`${baseUrl}/api/projects`, { headers })
       ]);
 
-      const clients = clientsRes.data;
-      const invoices = invoicesRes.data;
-      const meetings = meetingsRes.data;
+      const clients = clientsRes.data || [];
+      const invoices = invoicesRes.data || [];
+      const meetings = meetingsRes.data || [];
+      const projects = projectsRes.data || [];
 
       // Calculate stats
       const stats = {
         totalClients: clients.length,
-        activeProjects: clients.filter(c => c.tags?.includes('ongoing')).length,
-        pendingInvoices: invoices.filter(i => i.status === 'Unpaid').length,
-        upcomingMeetings: meetings.filter(m => new Date(m.date) > new Date()).length
+        activeProjects: projects.filter(p => p && p.status === 'Active').length,
+        pendingInvoices: invoices.filter(i => i && i.status === 'Pending').length,
+        upcomingMeetings: meetings.filter(m => m && m.date && new Date(m.date) > new Date()).length
       };
 
       // Generate recent activity
-      const recentActivity = generateRecentActivity(clients, invoices, meetings);
+      const recentActivity = generateRecentActivity(clients, invoices, meetings, projects);
 
       // Generate tasks
-      const tasks = generateTasks(invoices, meetings, clients);
+      const tasks = generateTasks(invoices, meetings, clients, projects);
 
       // Calculate financial data
-      const financialData = calculateFinancialData(invoices, clients);
+      const financialData = calculateFinancialData(invoices, clients, projects);
 
       setDashboardData({
         stats,
@@ -80,9 +109,11 @@ const Dashboard = () => {
         meetings,
         clients,
         invoices,
+        projects,
         financialData
       });
 
+      setLastUpdated(new Date());
       setError("");
     } catch (err) {
       setError(err.response?.data?.error || err.message);
@@ -91,49 +122,93 @@ const Dashboard = () => {
     }
   };
 
-  const generateRecentActivity = (clients, invoices, meetings) => {
+  const generateRecentActivity = (clients, invoices, meetings, projects) => {
     const activities = [];
+    const now = new Date();
+    
+    // Ensure all parameters are arrays
+    const safeClients = Array.isArray(clients) ? clients : [];
+    const safeInvoices = Array.isArray(invoices) ? invoices : [];
+    const safeMeetings = Array.isArray(meetings) ? meetings : [];
+    const safeProjects = Array.isArray(projects) ? projects : [];
     
     // Add recent client activities
-    clients.slice(0, 5).forEach(client => {
+    safeClients.slice(0, 5).forEach(client => {
+      const clientDate = new Date(client.createdAt || now);
       activities.push({
         id: `client-${client._id}`,
         type: 'client',
         title: `New client added: ${client.name}`,
         description: `Client from ${client.source || 'Manual'} source`,
-        date: new Date(client.createdAt || Date.now()),
+        date: clientDate,
         icon: '👤',
         color: 'blue'
       });
     });
 
     // Add recent invoice activities
-    invoices.slice(0, 5).forEach(invoice => {
-      const client = clients.find(c => c._id === invoice.client);
+    safeInvoices.slice(0, 5).forEach(invoice => {
+      if (!invoice || !invoice.client) return; // Skip if invoice or client is null
+      const client = safeClients.find(c => c && c._id === invoice.client);
+  const isPaid = invoice.status === 'Paid';
+      
+      // Use updatedAt for paid invoices (when status changed) and createdAt for new invoices
+      const activityDate = isPaid 
+        ? new Date(invoice.updatedAt || invoice.createdAt || now)
+        : new Date(invoice.createdAt || now);
+      
       activities.push({
-        id: `invoice-${invoice._id}`,
+        id: `invoice-${invoice._id}-${isPaid ? 'paid' : 'created'}`,
         type: 'invoice',
-        title: `Invoice ${invoice.status === 'Paid' ? 'paid' : 'created'}: $${invoice.amount}`,
+  title: `Invoice ${isPaid ? 'paid' : 'created'}: $${invoice.total}`,
         description: `For ${client?.name || 'Unknown client'}`,
-        date: new Date(invoice.createdAt || Date.now()),
-        icon: invoice.status === 'Paid' ? '💰' : '📄',
-        color: invoice.status === 'Paid' ? 'green' : 'orange'
+        date: activityDate,
+        icon: isPaid ? '💰' : '📄',
+        color: isPaid ? 'green' : 'orange'
       });
     });
 
     // Add recent meeting activities
-    meetings.slice(0, 3).forEach(meeting => {
-      const client = clients.find(c => c._id === meeting.client);
+    safeMeetings.slice(0, 3).forEach(meeting => {
+      if (!meeting || !meeting.client) return; // Skip if meeting or client is null
+      const client = safeClients.find(c => c && c._id === meeting.client);
+      const meetingDate = new Date(meeting.date);
+      const isUpcoming = meetingDate > now;
+      
       activities.push({
         id: `meeting-${meeting._id}`,
         type: 'meeting',
-        title: `Meeting scheduled with ${client?.name || 'Unknown client'}`,
+        title: `Meeting ${isUpcoming ? 'scheduled' : 'completed'} with ${client?.name || 'Unknown client'}`,
         description: meeting.notes || 'No notes',
-        date: new Date(meeting.date),
-        icon: '📅',
-        color: 'purple'
+        date: meetingDate,
+        icon: isUpcoming ? '📅' : '✅',
+        color: isUpcoming ? 'purple' : 'green'
       });
     });
+
+    // Add recent project activities
+    safeProjects.slice(0, 5).forEach(project => {
+      if (!project || !project.client) return; // Skip if project or client is null
+      const client = safeClients.find(c => c && c._id === project.client);
+      const isCompleted = project.status === 'Completed';
+      const isActive = project.status === 'Active';
+      
+      // Use updatedAt for status changes, createdAt for new projects
+      const activityDate = (isCompleted || isActive) 
+        ? new Date(project.updatedAt || project.createdAt || now)
+        : new Date(project.createdAt || now);
+      
+      activities.push({
+        id: `project-${project._id}-${project.status.toLowerCase()}`,
+        type: 'project',
+        title: `Project ${project.status.toLowerCase()}: ${project.name}`,
+        description: `For ${client?.name || 'Unknown client'} - ${project.progress}% complete`,
+        date: activityDate,
+        icon: isActive ? '🚀' : isCompleted ? '✅' : '⏸️',
+        color: isActive ? 'green' : isCompleted ? 'purple' : 'yellow'
+      });
+    });
+
 
     // Sort by date and return top 10
     return activities
@@ -141,22 +216,29 @@ const Dashboard = () => {
       .slice(0, 10);
   };
 
-  const generateTasks = (invoices, meetings, clients) => {
+  const generateTasks = (invoices, meetings, clients, projects) => {
     const tasks = [];
+    
+    // Ensure all parameters are arrays
+    const safeInvoices = Array.isArray(invoices) ? invoices : [];
+    const safeMeetings = Array.isArray(meetings) ? meetings : [];
+    const safeClients = Array.isArray(clients) ? clients : [];
+    const safeProjects = Array.isArray(projects) ? projects : [];
 
     // Overdue invoices
-    const overdueInvoices = invoices.filter(invoice => {
-      if (invoice.status === 'Paid') return false;
+    const overdueInvoices = safeInvoices.filter(invoice => {
+      if (!invoice || !invoice.dueDate || invoice.status === 'Paid') return false;
       const dueDate = new Date(invoice.dueDate);
       return dueDate < new Date();
     });
 
     overdueInvoices.forEach(invoice => {
-      const client = clients.find(c => c._id === invoice.client);
+      if (!invoice || !invoice.client) return; // Skip if invoice or client is null
+      const client = safeClients.find(c => c && c._id === invoice.client);
       tasks.push({
         id: `overdue-${invoice._id}`,
         title: `Follow up on overdue invoice`,
-        description: `Invoice #${invoice._id.slice(-8)} for ${client?.name || 'Unknown client'} - $${invoice.amount}`,
+  description: `Invoice #${invoice._id.slice(-8)} for ${client?.name || 'Unknown client'} - $${invoice.total}`,
         priority: 'high',
         dueDate: new Date(invoice.dueDate),
         type: 'invoice',
@@ -165,7 +247,8 @@ const Dashboard = () => {
     });
 
     // Upcoming meetings
-    const upcomingMeetings = meetings.filter(meeting => {
+    const upcomingMeetings = safeMeetings.filter(meeting => {
+      if (!meeting || !meeting.date) return false;
       const meetingDate = new Date(meeting.date);
       const now = new Date();
       const diffHours = (meetingDate - now) / (1000 * 60 * 60);
@@ -173,6 +256,7 @@ const Dashboard = () => {
     });
 
     upcomingMeetings.forEach(meeting => {
+      if (!meeting || !meeting.client) return; // Skip if meeting or client is null
       const client = clients.find(c => c._id === meeting.client);
       tasks.push({
         id: `meeting-${meeting._id}`,
@@ -185,22 +269,31 @@ const Dashboard = () => {
       });
     });
 
-    // Client follow-ups (mock data)
-    const inactiveClients = clients.filter(client => {
-      const lastActivity = new Date(client.createdAt || Date.now());
-      const daysSinceActivity = (new Date() - lastActivity) / (1000 * 60 * 60 * 24);
-      return daysSinceActivity > 30;
-    });
 
-    inactiveClients.slice(0, 3).forEach(client => {
+
+    // Project tasks
+    const activeProjects = projects.filter(project => project && project.status === 'Active');
+    activeProjects.forEach(project => {
+      if (!project || !project.client) return; // Skip if project or client is null
+      const client = clients.find(c => c._id === project.client);
+      const deadline = new Date(project.deadline);
+      const now = new Date();
+      const diffTime = deadline - now;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      
+      let priority = 'low';
+      if (diffDays < 0) priority = 'high'; // Overdue
+      else if (diffDays <= 3) priority = 'high';
+      else if (diffDays <= 7) priority = 'medium';
+      
       tasks.push({
-        id: `followup-${client._id}`,
-        title: `Follow up with inactive client`,
-        description: `Reach out to ${client.name} - no activity in 30+ days`,
-        priority: 'low',
-        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
-        type: 'client',
-        action: 'follow-up'
+        id: `project-${project._id}`,
+        title: `Work on ${project.name}`,
+        description: `${project.progress}% complete - ${project.description || 'No description'}`,
+        priority,
+        dueDate: project.deadline,
+        type: 'project',
+        action: 'work-on'
       });
     });
 
@@ -210,29 +303,37 @@ const Dashboard = () => {
     });
   };
 
-  const calculateFinancialData = (invoices, clients) => {
+  const calculateFinancialData = (invoices, clients, projects) => {
     const now = new Date();
     const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     
+    
     // Monthly income (paid invoices this month)
+    // Use updatedAt for when the invoice was marked as paid, fallback to createdAt
     const monthlyIncome = invoices
       .filter(invoice => 
+        invoice && 
         invoice.status === 'Paid' && 
-        new Date(invoice.createdAt || Date.now()) >= thisMonth
+        new Date(invoice.updatedAt || invoice.createdAt || Date.now()) >= thisMonth
       )
-      .reduce((sum, invoice) => sum + invoice.amount, 0);
+    .reduce((sum, invoice) => sum + (invoice.total || 0), 0);
 
     // Pending payments
     const pendingPayments = invoices
-      .filter(invoice => invoice.status === 'Unpaid')
-      .reduce((sum, invoice) => sum + invoice.amount, 0);
+      .filter(invoice => invoice && invoice.status === 'Pending')
+      .reduce((sum, invoice) => sum + (invoice.total || 0), 0);
 
     // Revenue by client
     const revenueByClient = clients.map(client => {
-      const clientInvoices = invoices.filter(invoice => 
-        invoice.client === client._id && invoice.status === 'Paid'
-      );
-      const totalRevenue = clientInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+      if (!client || !client._id) return { name: 'Unknown', revenue: 0, invoices: 0 };
+      const clientInvoices = invoices.filter(invoice => {
+        if (!invoice || !invoice.client) return false;
+        const invoiceClientId = typeof invoice.client === 'string' ? invoice.client : invoice.client._id;
+        return invoiceClientId === client._id && invoice.status === 'Paid';
+      });
+  const totalRevenue = clientInvoices.reduce((sum, invoice) => sum + (invoice.total || 0), 0);
+      
+      
       return {
         name: client.name,
         revenue: totalRevenue,
@@ -243,11 +344,16 @@ const Dashboard = () => {
     // Revenue by platform
     const platformRevenue = {};
     clients.forEach(client => {
+      if (!client || !client._id) return;
       const source = client.source || 'Direct';
-      const clientInvoices = invoices.filter(invoice => 
-        invoice.client === client._id && invoice.status === 'Paid'
-      );
-      const revenue = clientInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+      const clientInvoices = invoices.filter(invoice => {
+        if (!invoice || !invoice.client) return false;
+        const invoiceClientId = typeof invoice.client === 'string' ? invoice.client : invoice.client._id;
+        return invoiceClientId === client._id && invoice.status === 'Paid';
+      });
+  const revenue = clientInvoices.reduce((sum, invoice) => sum + (invoice.total || 0), 0);
+      
+      
       platformRevenue[source] = (platformRevenue[source] || 0) + revenue;
     });
 
@@ -256,10 +362,20 @@ const Dashboard = () => {
       revenue
     }));
 
+    // Calculate recurring revenue from projects with recurring payments
+    const recurringRevenue = projects
+      .filter(project => 
+        project && 
+        project.status === 'Active' && 
+        project.paymentStatus === 'Paid' && 
+        project.recurring === true
+      )
+      .reduce((sum, project) => sum + (project.monthlyAmount || project.budget || 0), 0);
+
     return {
       monthlyIncome,
       pendingPayments,
-      recurringRevenue: 0, // Would need subscription data
+      recurringRevenue,
       revenueByClient,
       revenueByPlatform
     };
@@ -286,8 +402,17 @@ const Dashboard = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-800">Dashboard</h1>
-        <div className="text-sm text-gray-500">
-          Last updated: {new Date().toLocaleString()}
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={fetchDashboardData}
+            disabled={loading}
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {loading ? 'Refreshing...' : '🔄 Refresh'}
+          </button>
+          <div className="text-sm text-gray-500">
+            Last updated: {lastUpdated ? lastUpdated.toLocaleString() : 'Never'}
+          </div>
         </div>
       </div>
 
@@ -311,7 +436,7 @@ const Dashboard = () => {
         {/* Right Column */}
         <div className="space-y-6">
           {/* Quick Actions */}
-          <QuickActions />
+          <QuickActions onPageChange={onPageChange} />
           
           {/* AI Insights */}
           <AIInsights 
@@ -325,10 +450,10 @@ const Dashboard = () => {
       {/* Bottom Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Activity */}
-        <RecentActivity activities={dashboardData.recentActivity} />
+        <RecentActivity activities={dashboardData.recentActivity} onPageChange={onPageChange} />
         
         {/* Tasks */}
-        <TaskList tasks={dashboardData.tasks} onTaskUpdate={fetchDashboardData} />
+        <TaskList tasks={dashboardData.tasks} onTaskUpdate={fetchDashboardData} onPageChange={onPageChange} />
       </div>
 
       {/* Calendar Widget */}
